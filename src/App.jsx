@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import "./App.css";
 
 export default function App() {
@@ -8,15 +8,18 @@ export default function App() {
   const [repos, setRepos] = useState([]);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
-
   const [repoName, setRepoName] = useState("");
   const [repoDescription, setRepoDescription] = useState("");
+  const [darkMode, setDarkMode] = useState(false);
 
-  // Fetch user data and repositories
+  // Dark mode toggle
+  useEffect(() => {
+    document.body.classList.toggle("dark", darkMode);
+  }, [darkMode]);
+
   const handleSearch = async (e) => {
     e.preventDefault();
     if (!username) return setError("Please enter a GitHub username.");
-
     setLoading(true);
     setError(null);
     setProfile(null);
@@ -39,48 +42,62 @@ export default function App() {
     }
   };
 
-  // Create a new repository
+ 
   const handleCreateRepo = async (e) => {
-    e.preventDefault();
-    if (!token) return setError("Please enter your GitHub token to create a repository.");
-    if (!repoName) return setError("Repository name is required.");
+  e.preventDefault();
 
-    try {
-      setLoading(true);
-      setError(null);
+  if (!token) return setError("⚠️ Please enter your GitHub Personal Access Token.");
+  if (!repoName) return setError("⚠️ Repository name cannot be empty.");
 
-      const res = await fetch("https://api.github.com/user/repos", {
-        method: "POST",
-        headers: {
-          "Authorization": `token ${token.trim()}`,
-          "Accept": "application/vnd.github+json",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: repoName,
-          description: repoDescription,
-          private: false,
-        }),
-      });
+  try {
+    setLoading(true);
+    setError(null);
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to create repository.");
+    console.log("Sending request to create repo:", repoName);
 
-      alert(` Repository created successfully: ${data.html_url}`);
-      setRepoName("");
-      setRepoDescription("");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+    const res = await fetch("https://api.github.com/user/repos", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token.trim()}`,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name: repoName.trim(),
+        description: repoDescription.trim(),
+        private: false,
+      }),
+    });
+
+    const data = await res.json();
+    console.log("Response:", data);
+
+    if (!res.ok) {
+      throw new Error(data.message || "Failed to create repository.");
     }
-  };
+
+    alert(`✅ Repository created successfully: ${data.html_url}`);
+    setRepoName("");
+    setRepoDescription("");
+  } catch (err) {
+    setError(`❌ ${err.message}`);
+  } finally {
+    setLoading(false);
+  }
+};
+
+
 
   return (
     <div className="container">
+      {/* 🌙 Dark Mode Button */}
+      <div className="toggle" onClick={() => setDarkMode(!darkMode)}>
+        {darkMode ? "🌞" : "🌙"}
+      </div>
+
       <header className="header">
-        <h1>GitHub Analyzer</h1>
-        <p>Search profiles, view repositories, and create your own repo!</p>
+        <h1>🐙 GitHub Analyzer</h1>
+        <p>Analyze profiles, explore repos, and create your own instantly.</p>
       </header>
 
       <form onSubmit={handleSearch} className="form">
@@ -96,11 +113,11 @@ export default function App() {
           value={token}
           onChange={(e) => setToken(e.target.value)}
         />
-        <button type="submit"> Search</button>
+        <button type="submit">🔍 Search</button>
       </form>
 
-      {error && <div className="error"> {error}</div>}
-      {loading && <div className="loading"> Loading...</div>}
+      {error && <div className="error">❌ {error}</div>}
+      {loading && <div className="loading">⏳ Loading...</div>}
 
       {profile && (
         <section className="profile">
@@ -109,20 +126,26 @@ export default function App() {
             <h2>{profile.name || profile.login}</h2>
             <p>@{profile.login}</p>
             <p>{profile.bio}</p>
-            <a href={profile.html_url} target="_blank" rel="noreferrer">View on GitHub →</a>
+            <a href={profile.html_url} target="_blank" rel="noreferrer">
+              View on GitHub →
+            </a>
           </div>
         </section>
       )}
 
       {repos.length > 0 && (
         <section className="repos">
-          <h3>Repositories ({repos.length})</h3>
+          <h3> Repositories ({repos.length})</h3>
           <ul>
             {repos.slice(0, 10).map((repo) => (
               <li key={repo.id}>
-                <a href={repo.html_url} target="_blank" rel="noreferrer">{repo.name}</a>
+                <a href={repo.html_url} target="_blank" rel="noreferrer">
+                  {repo.name}
+                </a>
                 <p>{repo.description}</p>
-                <small> {repo.stargazers_count} | Forks: {repo.forks_count}</small>
+                <small>
+                  ⭐ {repo.stargazers_count} | Forks: {repo.forks_count}
+                </small>
               </li>
             ))}
           </ul>
